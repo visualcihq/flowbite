@@ -1,0 +1,45 @@
+name: VisualCI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Screenshots of the component docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the docs' CSS and JavaScript
+        run: |
+          npm run build:css:docs:min
+          npm run build:webpack
+      - name: Install Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.171.0"
+          extended: true
+      - name: Build the docs
+        run: hugo --baseURL /docs/ --destination visualci-site
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Take screenshots
+        run: node tests/visualci/screenshots.mjs visualci-site visualci-out
+      - name: Upload to VisualCI
+        uses: DocSpring/visualci/clients/github-action@v0.2.32
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-out

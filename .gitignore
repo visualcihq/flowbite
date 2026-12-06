@@ -11,3 +11,5 @@ static/*.map
 yarn-error.log
 /.idea
 .hugo_build.lock
+visualci-site/
+visualci-out/
